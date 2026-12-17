@@ -708,7 +708,8 @@ button, input, select, textarea { font-family: inherit; }
 /* ---- 5 · q2 ---- */
 /* The text moves to the right edge (in line with the progress pills) to give the picture room (was 468 px wide). */
 [data-sid="q2"] .q-text { top: 112px; right: 90px; width: 960px; }   /* packed tighter at the right edge (more rows) so there is clear space between the picture and the text */
-[data-sid="q2"] .q-figure { position: absolute; left: 180px; top: 165px; width: 620px; height: 634px; }   /* right of the narration button (x 72-156), 70 px clear of the text */
+[data-sid="q2"] .q-figure { position: absolute; left: 70px; top: 165px; width: 620px; height: 634px; }
+[data-sid="q2"] .narr-btn { left: 880px; top: 88px; }   /* by the text (developer, 2026-12-17): at the left end of the first line (y 113-165), above the second paragraph (from y 179) */
 /* The explanation sits below both the picture and the answers, as wide as it can be without covering the two arrows
    (x 280 to 1765, y 812 to the foot of the white panel at 1050), text centred, 42 / 50 px (was 34 / 46): each
    paragraph fits on one line. The short retry box is a little smaller. */
