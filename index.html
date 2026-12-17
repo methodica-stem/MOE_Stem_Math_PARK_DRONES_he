@@ -146,6 +146,8 @@
   <div class="q-overlay"></div>
   <div class="q-panel"></div>
   <button class="help-btn" type="button" data-popup="help-q2">עזרה</button>
+  <button class="narr-btn" type="button" aria-label="השמעת הקריינות" aria-pressed="false"></button>
+  <audio class="narr-audio" preload="none" src="assets/audio/screen5_1.mp3" data-parts="assets/audio/screen5_1.mp3 assets/audio/screen5_2.mp3 assets/audio/screen5_3.mp3"></audio>
   <div class="popup-src" id="help-q2" hidden>
     <p>האם החלפת 120 ב-145 משנה את סדר הנתונים?</p>
   </div>
@@ -178,7 +180,7 @@
 </section>
 
 <!-- ================= SCREEN 6 — שאלה 3: ממוצע וחציון שווים (שקפים 17-18) ================= -->
-<section class="screen" data-screen="6" data-sid="q3" data-type="question" data-kind="single" data-weight="14.2857" data-step="3" tabindex="-1">
+<section class="screen" data-screen="6" data-sid="q3" data-type="question" data-kind="single" data-attempts="1" data-weight="14.2857" data-step="3" tabindex="-1">
   <img class="screen-bg" src="assets/images/bg-question.jpg" alt="">
   <div class="q-overlay"></div>
   <div class="q-panel"></div>
@@ -202,7 +204,6 @@
   </div>
   <button class="btn-check" type="button" disabled>צדקתי?</button>
   <div class="fb-src" hidden>
-    <div data-fb="retry"><p class="fb-t">זו אינה התשובה, נסו שוב.</p><p>תוכלו ללחוץ על כפתור העזרה כדי לקבל רמז.</p></div>
     <div data-fb="correct"><p class="fb-t">צדקת!</p>
       <p>סדרת הנתונים המתוקנת היא:</p>
       <p>110, 125, 130, 140, 145.</p>
@@ -231,7 +232,7 @@
 </section>
 
 <!-- ================= SCREEN 8 — שאלה 4: הוספת נתון השווה לממוצע (שקפים 20-21) ================= -->
-<section class="screen" data-screen="8" data-sid="q4" data-type="question" data-kind="single" data-weight="14.2857" data-step="4" tabindex="-1">
+<section class="screen" data-screen="8" data-sid="q4" data-type="question" data-kind="single" data-attempts="1" data-weight="14.2857" data-step="4" tabindex="-1">
   <img class="screen-bg" src="assets/images/bg-question.jpg" alt="">
   <div class="q-overlay"></div>
   <div class="q-panel"></div>
@@ -255,7 +256,6 @@
   </div>
   <button class="btn-check" type="button" disabled>צדקתי?</button>
   <div class="fb-src" hidden>
-    <div data-fb="retry"><p class="fb-t">זו אינה התשובה, נסו שוב.</p><p>תוכלו ללחוץ על כפתור העזרה כדי לקבל רמז.</p></div>
     <div data-fb="correct"><p class="fb-t">צדקת!</p>
       <p>הוספת נתון ששווה לממוצע לא משנה את הממוצע.</p>
       <p>לכן ליהי טועה.</p></div>
@@ -486,7 +486,7 @@
 
 <!-- ================= SCREEN 16 — סיום: פסטיבל משפחות (שקפים 32-33) ================= -->
 <section class="screen" data-screen="16" data-sid="finish" data-type="finish" tabindex="-1">
-  <video class="screen-bg finish-vid" muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true" poster="assets/images/finish-bg.jpg" src="assets/videos/finish-festival.mp4"></video>
+  <video class="screen-bg finish-vid" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" poster="assets/images/finish-bg.jpg" src="assets/videos/finish-festival.mp4"></video>
   <img class="fx fx-drone" src="assets/images/finish-drone.png" alt="">
   <p class="sr-only">אנימציה: רחפן מרחף מעל פסטיבל משפחות בפארק, ברקע נשמעים קולות ההופעה והקהל, ומעליהם נשמע קול הרחפן.</p>
   <div class="narration-banner"><p>אחרי שהרחפן מדגם "נץ" הוכיח את עצמו בטיסות המבחן, הוא כבר יצא למשימה הבאה!</p><p>הפעם הוא מרחף מעל פסטיבל משפחות, ועוזר לשמור על בטיחות המשתתפים.</p></div>

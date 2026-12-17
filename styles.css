@@ -708,7 +708,7 @@ button, input, select, textarea { font-family: inherit; }
 /* ---- 5 · q2 ---- */
 /* The text moves to the right edge (in line with the progress pills) to give the picture room (was 468 px wide). */
 [data-sid="q2"] .q-text { top: 112px; right: 90px; width: 960px; }   /* packed tighter at the right edge (more rows) so there is clear space between the picture and the text */
-[data-sid="q2"] .q-figure { position: absolute; left: 70px; top: 165px; width: 620px; height: 634px; }
+[data-sid="q2"] .q-figure { position: absolute; left: 180px; top: 165px; width: 620px; height: 634px; }   /* right of the narration button (x 72-156), 70 px clear of the text */
 /* The explanation sits below both the picture and the answers, as wide as it can be without covering the two arrows
    (x 280 to 1765, y 812 to the foot of the white panel at 1050), text centred, 42 / 50 px (was 34 / 46): each
    paragraph fits on one line. The short retry box is a little smaller. */
@@ -872,8 +872,6 @@ button, input, select, textarea { font-family: inherit; }
 #feedback-popup.fb-q7.retry .fb-body p { font-size: 42px; }
 /* ---- 16 · finish ---- */
 [data-sid="finish"] .fx-drone { left: 600px; top: 255px; width: 541px; height: 272px; }   /* 60 px lower than the design so its rotors clear the narration bubble */
-.screen.active[data-sid="finish"] .fx-drone { animation: droneFloat 5s ease-in-out infinite alternate; }
-@keyframes droneFloat { from { transform: translate(-30px, 8px) rotate(-1deg); } to { transform: translate(30px, -10px) rotate(1deg); } }
 [data-sid="finish"] .finish-btn { left: 283px; top: 855px; width: 187px; height: 115px; padding: 0 0 6px; background-image: url('assets/images/ui-btn-check.png'); background-size: 100% 100%; font-size: 42px; }
 .eq-line { text-align: right; }
 [data-sid="q5"] .eq-line { text-align: center; }

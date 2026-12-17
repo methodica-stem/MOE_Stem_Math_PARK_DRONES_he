@@ -660,11 +660,12 @@ function revealTile(tile) {
      data-type="question" data-kind="single|multi|dnd|input" data-weight="10"
    Correct options carry data-correct; drop slots carry data-accept; typed
    answers carry data-answer on their .q-input.
-   Two attempts:
+   Two attempts (data-attempts="1" on the section for one: questions with only three options, SME 2026-12-17):
      1st wrong  -> retry message, nothing turns red, the check button hides
                    until the answer changes.
      correct, or 2nd wrong -> final feedback, answer revealed, arrow appears.
-   Marks are given once; coming back shows the final state again.
+   Marks are given once; coming back shows the final state again. Coming back
+   after a wrong first try keeps that try used (answer and retry message stay).
 
    A question can be split into parts (rows of a table, each with its own
    check button, help and feedback): mark each with class="q-part" and
@@ -753,6 +754,14 @@ function enterUnit(u) {
   if (st.done) {
     renderFinal(u, cfg, st);
     setCheckable(u, false);
+    return;
+  }
+  /* A try already used stays used (SME, 2026-12-17: going back and returning gave two fresh tries). The learner's
+     last answer is still on the screen (nothing is cleared), the "try again" message shows again, and the check
+     button waits for a changed answer, as before leaving. */
+  if (st.attempts > 0) {
+    setCheckable(u, false);
+    if (st.retryType) showFeedback(st.retryType, cfg.feedback[st.retryType], u);
     return;
   }
   if (cfg.kind === 'dnd') dndReset(u);
@@ -935,6 +944,7 @@ function checkAnswer(u) {
     // data-partial-hint="any": the "on the right track" hint also when a wrong pick is mixed in
     const anyHint = s.getAttribute('data-partial-hint') === 'any';
     const type = ((g === 'partialClean' || (anyHint && g === 'partialMixed')) && fb.retryPartial) ? 'retryPartial' : 'retry';
+    st.retryType = type;
     showFeedback(type, fb[type], u);
     return;
   }
@@ -1575,7 +1585,7 @@ document.addEventListener('focusout', function (e) { const t = e.target.closest 
    Real recordings can replace these later: drop MP3s in assets/audio and play them from the hook.
    =================================================================== */
 const SFX = (function () {
-  let ctx = null, master = null, muted = false, nodes = [], timers = [];
+  let ctx = null, master = null, muted = false, nodes = [], timers = [], fadeTimer = null;
   function ensure() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -1729,9 +1739,20 @@ const SFX = (function () {
       }
     },
     stopAll: function () {
+      clearTimeout(fadeTimer); fadeTimer = null;
       timers.forEach(function (t) { clearInterval(t); }); timers = [];
       nodes.forEach(function (n) { try { n.stop && n.stop(); } catch (e) {} try { n.disconnect(); } catch (e) {} });
       nodes = [];
+      if (master) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.value = muted ? 0 : 1; }
+    },
+    fadeOut: function (seconds) {                         // the sound dies away, then everything stops (finish screen, at the clip's end)
+      if (!ctx || !master || !nodes.length) return;
+      const t = ctx.currentTime, api = this;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(master.gain.value, t);
+      master.gain.linearRampToValueAtTime(0, t + seconds);
+      clearTimeout(fadeTimer);
+      fadeTimer = setTimeout(function () { api.stopAll(); }, seconds * 1000 + 50);
     }
   };
 })();
@@ -1859,48 +1880,130 @@ HOOKS['test-six'] = {
   },
   leave: function (s) { const v = s.querySelector('.fx-view'); if (v) v.pause(); }
 };
-/* finish (slide 32): the drone loops over the festival, with the show far away and the rotors close by. */
+/* finish (slide 32): the drone floats over the festival, with the show far away and the rotors close by.
+   The festival itself moves a little (leaves, flags, balloons, the children): the developer's silent Flow clip, played ONCE
+   (SME, 2026-12-17: no loop, no forward-and-back). Everything follows the clip: the sounds fade out over its last
+   FINISH_FADE_S seconds, and when it ends the picture holds its last frame and the drone stops where it is. A longer clip
+   needs no code change. The camera is locked, so the drone layer stays where it is over the sky. If the clip cannot play
+   (or with reduced motion: poster only, drone still) the sound stops after the clip's length all the same. */
+const FINISH_FADE_S = 2;
+const FINISH_DEFAULT_S = 10;    // the clip's length, used only when the browser has not read it
 HOOKS['finish'] = {
   enter: function (s) {
     hookClear();
     refreshSoundButtons();
+    const v = s.querySelector('.finish-vid'), drone = s.querySelector('.fx-drone'), still = reducedMotion();
+    if (s._droneAnim) s._droneAnim.cancel();
+    s._droneAnim = (drone && drone.animate && !still) ? drone.animate(
+      [{ transform: 'translate(-30px, 8px) rotate(-1deg)' }, { transform: 'translate(30px, -10px) rotate(1deg)' }],
+      { duration: 5000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }) : null;
     hookAfter(200, function () { SFX.play('show'); SFX.play('drone'); });
-    /* The festival itself moves a little (leaves, flags, balloons, the children): a silent clip that loops (developer,
-       2026-11-24; it runs forward and then backward, 7.75 s, so the loop has no jump and no ghosting). The camera is locked, so the drone layer stays where it is over the sky.
-       With reduced motion the poster (the first frame) stays still. */
-    const v = s.querySelector('.finish-vid');
-    if (v && !reducedMotion()) {
-      try { v.currentTime = 0; } catch (e) {}
-      const p = v.play();
-      if (p && p.catch) p.catch(function () {});
+    let fading = false;
+    function length() { return v && isFinite(v.duration) && v.duration > 0 ? v.duration : FINISH_DEFAULT_S; }
+    function fade(sec) { if (fading) return; fading = true; SFX.fadeOut(Math.max(0.2, sec)); }
+    function freeze() {
+      fade(0.2);
+      if (!s._droneAnim) return;
+      s._droneAnim.pause();
+      if (v && !still && isFinite(v.duration)) s._droneAnim.currentTime = v.duration * 1000;   // exactly where the picture stops
     }
+    function freezeLater() {                              // no clip playing: the same timing from a clock
+      hookAfter(Math.max(0, length() - FINISH_FADE_S) * 1000, function () { fade(FINISH_FADE_S); });
+      hookAfter(length() * 1000, freeze);
+    }
+    if (!v || still) { freezeLater(); return; }
+    // The drone runs on the clip's clock: it waits for the clip to really start (it may take a moment to load) and is
+    // pulled back into step whenever it drifts more than 80 ms (a busy or throttled tab). 10 s of clip = two 5 s swings,
+    // so the drone comes to rest at the end of its swing as the picture stops.
+    function droneSync() {
+      if (s._droneAnim && Math.abs(s._droneAnim.currentTime - v.currentTime * 1000) > 80) s._droneAnim.currentTime = v.currentTime * 1000;
+    }
+    if (s._droneAnim) {
+      s._droneAnim.pause(); s._droneAnim.currentTime = 0;
+      v.onplaying = function () { if (s._droneAnim && !v.ended) { droneSync(); s._droneAnim.play(); } };
+    }
+    v.ontimeupdate = function () {
+      droneSync();
+      const left = v.duration - v.currentTime;
+      if (left <= FINISH_FADE_S) fade(left);
+    };
+    v.onended = freeze;
+    try { v.currentTime = 0; } catch (e) {}
+    const p = v.play();
+    if (p && p.catch) p.catch(function () { v.ontimeupdate = v.onended = v.onplaying = null; if (s._droneAnim) s._droneAnim.play(); freezeLater(); });
   },
-  leave: function (s) { const v = s.querySelector('.finish-vid'); if (v) { try { v.pause(); } catch (e) {} } hookClear(); }
+  leave: function (s) {
+    const v = s.querySelector('.finish-vid');
+    if (v) { v.ontimeupdate = v.onended = v.onplaying = null; try { v.pause(); } catch (e) {} }
+    if (s._droneAnim) { s._droneAnim.cancel(); s._droneAnim = null; }
+    hookClear();
+  }
 };
 
-/* ---------------- Narration of a question screen (15) ----------------
+/* ---------------- Narration of a question screen (5, 15) ----------------
    The round speaker button under the help button reads the question aloud. The voice starts by itself the first time the
    screen opens (developer, 2026-11-24); a return visit stays quiet, and the button replays it. Pressed while it plays, the
-   button stops it. It shows a pause mark while the voice plays; leaving the screen pauses the audio (pauseAllMedia) and
-   the media events below put the button back. If the browser blocks the sound, nothing happens and the button is there. */
-HOOKS['q7'] = {
+   button stops it. It shows a pause mark while the voice plays; leaving the screen stops it (the hook's leave) and the
+   media events below put the button back. If the browser blocks the sound, nothing happens and the button is there.
+   A narration recorded in several files (screen 5: one per paragraph) lists them in data-parts on the <audio>; they play
+   one after the other with NARR_GAP_MS between them, and the button shows "playing" through the gaps. */
+const NARR_GAP_MS = 500;
+function narrParts(a) { return (a.getAttribute('data-parts') || '').split(/\s+/).filter(Boolean); }
+function narrSetPart(a, i) {
+  const parts = narrParts(a);
+  a._part = i;
+  if (parts.length && a.getAttribute('src') !== parts[i]) a.setAttribute('src', parts[i]);
+  try { a.currentTime = 0; } catch (e) {}
+}
+function narrPlay(a) {
+  clearTimeout(a._gap); a._gap = null;
+  narrSetPart(a, 0);
+  const p = a.play();
+  if (p && p.catch) p.catch(function () {});
+}
+function narrStop(a) {
+  clearTimeout(a._gap); a._gap = null;
+  a.pause();
+  narrSetPart(a, 0);
+  narrButton(a, false);
+}
+function narrButton(a, on) {
+  const btn = a.parentElement.querySelector('.narr-btn');
+  if (!btn) return;
+  btn.classList.toggle('playing', on);
+  btn.setAttribute('aria-pressed', String(on));
+}
+const narrHook = {
   enter: function (s) {
     const a = s.querySelector('.narr-audio');
     if (!a || s._narrStarted) return;
     s._narrStarted = true;
-    try { a.currentTime = 0; } catch (e) {}
-    const p = a.play();
-    if (p && p.catch) p.catch(function () {});
-  }
+    narrPlay(a);
+  },
+  leave: function (s) { const a = s.querySelector('.narr-audio'); if (a) narrStop(a); }
 };
+HOOKS['q2'] = narrHook;
+HOOKS['q7'] = narrHook;
 ['play', 'pause', 'ended'].forEach(function (ev) {
   document.addEventListener(ev, function (e) {
     const a = e.target;
     if (!a || !a.classList || !a.classList.contains('narr-audio')) return;
-    const btn = a.parentElement.querySelector('.narr-btn');
-    if (!btn) return;
-    btn.classList.toggle('playing', ev === 'play');
-    btn.setAttribute('aria-pressed', String(ev === 'play'));
+    if (ev === 'ended') {
+      const parts = narrParts(a), next = (a._part || 0) + 1;
+      if (next < parts.length) {                       // the next file follows after a short pause; the button stays on
+        a._gap = setTimeout(function () {
+          a._gap = null;
+          narrSetPart(a, next);
+          const p = a.play();
+          if (p && p.catch) p.catch(function () { narrStop(a); });
+        }, NARR_GAP_MS);
+        return;
+      }
+      narrSetPart(a, 0);
+    }
+    // the 'pause' that comes just before 'ended' at the end of a part that has a next one
+    if (ev === 'pause' && (a._gap || (a.ended && (a._part || 0) + 1 < narrParts(a).length))) return;
+    narrButton(a, ev === 'play');
   }, true);
 });
 document.addEventListener('click', function (e) {
@@ -1908,10 +2011,8 @@ document.addEventListener('click', function (e) {
   if (!btn) return;
   const a = btn.parentElement.querySelector('.narr-audio');
   if (!a) return;
-  if (!a.paused) { a.pause(); try { a.currentTime = 0; } catch (err) {} return; }
-  try { a.currentTime = 0; } catch (err) {}
-  const p = a.play();
-  if (p && p.catch) p.catch(function () {});
+  if (!a.paused || a._gap) { narrStop(a); return; }
+  narrPlay(a);
 });
 
 /* ---------------- Start ---------------- */
